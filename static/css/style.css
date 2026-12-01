@@ -584,6 +584,11 @@ a { color: inherit; text-decoration: none; }
     margin-bottom: 0.4rem;
 }
 
+.legal-list strong {
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
 .legal-back {
     margin-top: 3rem;
     padding-top: 1.5rem;

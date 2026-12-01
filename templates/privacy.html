@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="legal-section">
+    <div class="legal-container">
+
+        <div class="legal-header">
+            <h1 class="legal-title">Privacy Policy</h1>
+            <p class="legal-subtitle">Last updated: 2 December 2026</p>
+        </div>
+
+        <div class="legal-body">
+
+            <p class="legal-intro">
+                This Privacy Policy explains what information Spendly collects, how we
+                use it, and the choices you have. It applies to your use of the Spendly
+                expense tracking service.
+            </p>
+
+            <h2 class="legal-heading">1. Data We Collect</h2>
+            <p>We collect the following categories of information:</p>
+            <ul class="legal-list">
+                <li><strong>Account information</strong> — your name, email address, and password (stored in hashed form).</li>
+                <li><strong>Expense records</strong> — the amounts, categories, dates, and descriptions you enter when logging an expense.</li>
+                <li><strong>Usage information</strong> — basic technical data such as pages visited and actions taken within the Service, used to keep it working correctly.</li>
+            </ul>
+            <p>
+                We do not ask for and do not want your bank credentials, card numbers, or
+                any other sensitive financial account details. Spendly is a manual
+                record-keeping tool — you type in what you spend, and nothing is fetched
+                from your bank.
+            </p>
+
+            <h2 class="legal-heading">2. How We Use Your Data</h2>
+            <p>We use the information you provide to:</p>
+            <ul class="legal-list">
+                <li>Create and maintain your account, and authenticate you when you sign in.</li>
+                <li>Store, display, and summarise your expenses so the Service works as intended.</li>
+                <li>Provide breakdowns, filters, and totals based on the records you enter.</li>
+                <li>Maintain the security and reliability of the Service, and diagnose problems.</li>
+                <li>Communicate with you about your account or important changes to the Service.</li>
+            </ul>
+            <p>
+                We do not sell your personal information, and we do not use your expense
+                records for advertising or share them with advertisers.
+            </p>
+
+            <h2 class="legal-heading">3. Data Storage</h2>
+            <p>
+                Your information is stored on the infrastructure that hosts the Service.
+                We keep it for as long as your account remains active, or as long as
+                needed to provide the Service and meet our legal obligations.
+            </p>
+            <p>
+                We take reasonable technical and organisational measures to protect your
+                data, including hashing passwords and restricting access to stored
+                records. However, no method of storage or transmission over the internet
+                is completely secure, and we cannot guarantee absolute security.
+            </p>
+            <p>
+                You may update or delete the expense records you have entered at any time
+                through the Service. If you delete your account, your associated personal
+                data will be removed, except where we are required to retain it by law.
+            </p>
+
+            <h2 class="legal-heading">4. Third Party Services</h2>
+            <p>
+                The Service may rely on a small number of third party providers to
+                function — for example, hosting infrastructure to run the application and
+                store data, and web font services to load the typefaces used on the site.
+                These providers process data only as needed to deliver their part of the
+                Service.
+            </p>
+            <p>
+                We do not share your expense records with third parties for their own
+                marketing purposes. Where we use a third party provider, we expect it to
+                handle data in a manner consistent with this policy. Links to external
+                sites, if any, are governed by those sites' own privacy policies, which we
+                do not control.
+            </p>
+
+            <h2 class="legal-heading">5. Your Choices</h2>
+            <p>
+                You can access and update your account information and expense records
+                through the Service. You may request a copy of your personal data, ask us
+                to correct it, or ask us to delete it, by contacting us using the details
+                below.
+            </p>
+
+            <h2 class="legal-heading">6. Contact Us</h2>
+            <p>
+                If you have any questions about this Privacy Policy, or about how your
+                information is handled, please reach out to us through the contact details
+                provided within the Service.
+            </p>
+
+            <h2 class="legal-heading">7. Changes to This Policy</h2>
+            <p>
+                We may update this Privacy Policy from time to time. When we do, we will
+                revise the "Last updated" date at the top of this page. Material changes
+                may also be communicated through the Service or by email. Your continued
+                use of Spendly after changes take effect constitutes acceptance of the
+                revised policy.
+            </p>
+
+        </div>
+
+        <p class="legal-back">
+            <a href="{{ url_for('landing') }}">← Back to home</a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}
