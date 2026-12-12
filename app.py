@@ -1,4 +1,7 @@
-from flask import Flask, render_template
+import sqlite3
+
+from flask import Flask, redirect, render_template, request, url_for
+from werkzeug.security import generate_password_hash
 
 from database.db import get_db, init_db, seed_db
 
@@ -23,8 +26,49 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        # Loose shape checks only — the UNIQUE constraint on users.email is the
+        # real authority on duplicates, since a SELECT-then-INSERT would race.
+        local, _, domain = email.partition("@")
+        email_ok = bool(local) and bool(domain) and "." in domain
+
+        error = None
+        if not name:
+            error = "Please enter your full name."
+        elif len(name) > 80:
+            error = "Full name must be 80 characters or fewer."
+        elif not email_ok:
+            error = "Please enter a valid email address."
+        elif len(email) > 254:
+            error = "Email address must be 254 characters or fewer."
+        elif len(password) < 8:
+            error = "Password must be at least 8 characters."
+
+        if error:
+            return render_template("register.html", error=error)
+
+        con = get_db()
+        try:
+            con.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, generate_password_hash(password)),
+            )
+            con.commit()
+        except sqlite3.IntegrityError:
+            return render_template(
+                "register.html", error="An account with that email already exists."
+            )
+        finally:
+            con.close()
+
+        return redirect(url_for("login"))
+
     return render_template("register.html")
 
 
