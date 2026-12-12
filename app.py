@@ -1,11 +1,16 @@
+import os
 import sqlite3
 
-from flask import Flask, redirect, render_template, request, url_for
-from werkzeug.security import generate_password_hash
+from flask import Flask, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+
+# Development-only fallback. A real deployment must set SECRET_KEY in the
+# environment (.env is gitignored) — this value signs the session cookie.
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 
 
 # ------------------------------------------------------------------ #
@@ -28,6 +33,10 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    # A signed-in user has no business creating a second account.
+    if session.get("user_id"):
+        return redirect(url_for("landing"))
+
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -72,9 +81,48 @@ def register():
     return render_template("register.html")
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
+    # Already signed in — send them home rather than prompting again.
+    if session.get("user_id"):
+        return redirect(url_for("landing"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            return render_template(
+                "login.html", error="Please enter your email and password."
+            )
+
+        # Unknown email and wrong password deliberately share one message —
+        # telling them apart would let this form be used to enumerate accounts.
+        error = "Invalid email or password."
+
+        con = get_db()
+        try:
+            row = con.execute(
+                "SELECT id, name, password_hash FROM users WHERE email = ?",
+                (email,),
+            ).fetchone()
+        finally:
+            con.close()
+
+        if row is None or not check_password_hash(row["password_hash"], password):
+            return render_template("login.html", error=error)
+
+        session["user_id"] = row["id"]
+
+        return redirect(url_for("landing"))
+
     return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("landing"))
 
 
 @app.route("/terms")
@@ -90,11 +138,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
-
 
 @app.route("/profile")
 def profile():

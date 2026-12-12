@@ -171,9 +171,12 @@ Cookies are Flask's own signed client-side session; no server-side session store
 - **Do not add a `login_required` decorator or any route guard.** Protecting `/profile` and the
   expense routes is the concern of the steps that build them. Adding a guard now would either do
   nothing (no route needs it yet) or pre-empt a later step's design. Explicitly out of scope.
-- **Optional, only after everything above is verified green:** redirecting an already-signed-in user
-  away from `/login` and `/register`. Not required, and if attempted it must not break the
-  `/register` → `/login` redirect flow.
+- **Redirect an already-signed-in user away from `/login` and `/register`.** Both routes return
+  `redirect(url_for("landing"))` (302) as their first statement when `session.get("user_id")` is
+  set — before the `POST` branch, so a signed-in visitor can neither re-authenticate nor create a
+  second account through either form. This must not break the `/register` → `/login` flow:
+  registration starts no session, so a newly registered user is still correctly shown the sign-in
+  form.
 - Keep the existing `app.py` style: 4-space indent, **double-quoted strings only**, `snake_case`
   function names, and the 66-dash banner comments. Use one connection per request, closed in a
   `finally` block. Login performs no `commit()` because it performs no write.
@@ -201,6 +204,13 @@ Cookies are Flask's own signed client-side session; no server-side session store
       re-apply registration's 8-character rule.
 - [ ] An empty email and an empty password each re-render the form with an error and set no session
       cookie.
+- [ ] While **signed in**, `GET /login` and `GET /register` each return **302 to `/`** instead of a
+      form, and `POST /login` and `POST /register` with otherwise-valid bodies also return 302 —
+      without changing the session or adding a row to `users`.
+- [ ] While **signed out**, `GET /login` and `GET /register` still render their forms with 200, so
+      the guard is conditional on the session rather than an unconditional redirect.
+- [ ] Immediately after a successful `/register` (which starts no session), `GET /login` still
+      renders the sign-in form with 200 — the Step 2 redirect flow is intact.
 - [ ] Right after a successful login, `GET /logout` returns a **302** to `/`; following it, the
       navbar shows `Sign in` and `Get started` again, and re-requesting a page with the same cookie
       confirms the session is gone.
