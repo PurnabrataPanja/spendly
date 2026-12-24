@@ -24,6 +24,7 @@
 
     --max-width: 1200px;
     --auth-width: 440px;
+    --profile-width: 860px;
 
     --radius-sm: 6px;
     --radius-md: 12px;
@@ -620,6 +621,140 @@ body.video-modal-open { overflow: hidden; }
 .auth-switch a:hover { text-decoration: underline; }
 
 /* ------------------------------------------------------------------ */
+/* Profile page                                                        */
+/* ------------------------------------------------------------------ */
+
+.profile-section {
+    padding: 3.5rem 2rem 4rem;
+}
+
+.profile-container {
+    max-width: var(--profile-width);
+    margin: 0 auto;
+}
+
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+}
+
+.profile-avatar {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+}
+
+.profile-title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 0.25rem;
+}
+
+.profile-subtitle {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+}
+
+.profile-summary,
+.profile-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.75rem 2rem;
+}
+
+.profile-summary { margin-bottom: 1.5rem; }
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+.profile-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.profile-stat-label {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.profile-stat-value {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    color: var(--ink);
+    /* Keeps the three figures aligned digit-for-digit. */
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-empty {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 0.875rem;
+    color: var(--ink-faint);
+}
+
+.profile-card-title {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+}
+
+.profile-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+/* The last row's rule would double up with the card's own border. */
+.profile-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.profile-label {
+    flex: 0 0 auto;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+}
+
+.profile-value {
+    font-size: 0.95rem;
+    color: var(--ink);
+    text-align: right;
+    /* A long email must wrap rather than widen the card. */
+    overflow-wrap: anywhere;
+}
+
+.profile-actions { margin-top: 1.5rem; }
+
+/* ------------------------------------------------------------------ */
 /* Footer                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -759,6 +894,8 @@ body.video-modal-open { overflow: hidden; }
 @media (max-width: 760px) {
     .hero-stats { grid-template-columns: 1fr; }
     .hero-chart-row { grid-template-columns: 90px 1fr; }
+
+    .profile-stats { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
@@ -783,4 +920,19 @@ body.video-modal-open { overflow: hidden; }
     .video-modal { padding: 0.75rem; }
     .video-modal-dialog { padding: 0.5rem; }
     .video-modal-close { top: -0.6rem; right: -0.4rem; }
+
+    .profile-section { padding: 2.5rem 1rem 3rem; }
+    .profile-avatar { width: 52px; height: 52px; font-size: 1.4rem; }
+
+    .profile-summary,
+    .profile-card { padding: 1.5rem 1.25rem; }
+
+    /* Label and value stack once there is no room to sit on one line. */
+    .profile-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    .profile-value { text-align: left; }
 }

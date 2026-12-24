@@ -1,3 +1,4 @@
+import datetime
 import os
 import sqlite3
 
@@ -141,7 +142,57 @@ def privacy():
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    # Same inline session check register() and login() already use. No decorator:
+    # a login_required helper is worth it once Steps 7-9 add more protected routes.
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    con = get_db()
+    try:
+        user = con.execute(
+            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            (session["user_id"],),
+        ).fetchone()
+
+        # The row is gone (database reset) while the cookie was still live. Treat it
+        # as signed out rather than rendering a page full of None values.
+        if user is None:
+            session.clear()
+            return redirect(url_for("login"))
+
+        totals = con.execute(
+            "SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total "
+            "FROM expenses WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+
+        # Server-local by design; this project does no timezone handling.
+        today = datetime.date.today()
+        month = con.execute(
+            "SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total "
+            "FROM expenses WHERE user_id = ? AND date >= ? AND date <= ?",
+            (user["id"], today.replace(day=1).isoformat(), today.isoformat()),
+        ).fetchone()
+    finally:
+        con.close()
+
+    try:
+        member_since = datetime.datetime.strptime(
+            user["created_at"], "%Y-%m-%d %H:%M:%S"
+        ).strftime("%B %Y")
+    except (TypeError, ValueError):
+        # A hand-edited or legacy row must not break the page.
+        member_since = user["created_at"]
+
+    return render_template(
+        "profile.html",
+        user=user,
+        member_since=member_since,
+        total_count=totals["count"],
+        total_amount=f"{totals['total']:,.2f}",
+        month_amount=f"{month['total']:,.2f}",
+        has_expenses=totals["count"] > 0,
+    )
 
 
 @app.route("/expenses/add")
