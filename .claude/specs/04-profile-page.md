@@ -49,9 +49,18 @@ must keep returning 405.
 The function is **not renamed**. Nothing calls `url_for('profile')` today, but this step adds the
 first such reference (the navbar link), so the name becomes a fixed interface from here on.
 
-No other route changes. In particular there is **no** `/profile/<id>` route and no `POST /profile`:
-the first would invite reading someone else's data by guessing an id, and the second is profile
-editing, which is not a numbered step.
+**One existing redirect changes.** A successful `POST /login` now returns
+`redirect(url_for("profile"))` instead of `redirect(url_for("landing"))` — someone who has just
+signed in should land on the page that proves it, not on the marketing page with their profile a
+click away. This is the only thing in Steps 2–3 that this step alters, and it **supersedes** the
+redirect target recorded in `.claude/specs/03-login-and-logout.md`.
+
+Deliberately **not** changed: the already-signed-in guard on `/login` and `/register` still returns
+302 to `/`, and `/logout` still returns 302 to `/`.
+
+Beyond that redirect there are no other route changes. In particular there is **no** `/profile/<id>`
+route and no `POST /profile`: the first would invite reading someone else's data by guessing an id,
+and the second is profile editing, which is not a numbered step.
 
 ## Database changes
 
@@ -140,7 +149,8 @@ WHERE user_id = ? AND date >= ? AND date <= ?
 ## Files to change
 
 - **`app.py`** — replace the `profile` placeholder body with the guard, the three reads, and the
-  render; add `datetime` to the imports (it is not currently imported here).
+  render; add `datetime` to the imports (it is not currently imported here); and change the
+  successful-login redirect target from `landing` to `profile`.
 - **`templates/base.html`** — add the `My profile` link to the signed-in branch of `.nav-links`.
 - **`static/css/style.css`** — add a new banner-delimited `Profile page` section with the
   `profile-*` classes listed above. Place it **after the `Auth pages` section (ends line 620) and
@@ -243,12 +253,15 @@ package, no icon package, no new `requirements.txt` entries.
   this step. **Do not add `nav-cta` to the new link to work around it** — that would repurpose the
   class's meaning. Note it in the PR body as a follow-up.
 - **Scope discipline (per `CLAUDE.md`).** While working on this step, do **not** touch:
-  `/register` and `/login` (Steps 2–3, working); `/logout` (Step 3 — it keeps `GET` and its
-  `session.clear()` body); `/expenses/add` (Step 7); `/expenses/<int:id>/edit` (Step 8);
-  `/expenses/<int:id>/delete` (Step 9). Those four placeholder routes must still return their
-  `"… — coming in Step N"` strings after this change. Do not implement expense CRUD, a category
-  breakdown, a chart, an avatar upload, a profile-edit form, or a "change password" form; do not add
-  a `POST /profile`.
+  `/register` and `/login` (Steps 2–3, working) — **with the one exception of the successful-login
+  redirect target** described under Routes, which this step deliberately changes from `landing` to
+  `profile`. Nothing else about either route changes: their validation, error messages, guards, and
+  `methods=` lists stay exactly as Steps 2–3 left them. Also do not touch `/logout` (Step 3 — it
+  keeps `GET` and its `session.clear()` body); `/expenses/add` (Step 7); `/expenses/<int:id>/edit`
+  (Step 8); `/expenses/<int:id>/delete` (Step 9). Those four placeholder routes must still return
+  their `"… — coming in Step N"` strings after this change. Do not implement expense CRUD, a
+  category breakdown, a chart, an avatar upload, a profile-edit form, or a "change password" form;
+  do not add a `POST /profile`.
 - **The page is read-only and must not re-render a placeholder.** After this step `/profile` returns
   a real page; the string `"Profile page — coming in Step 4"` must be gone from `app.py`.
 - **Keep the `app.py` style:** 4-space indent, **double-quoted strings only**, `snake_case` function
@@ -265,6 +278,13 @@ package, no icon package, no new `requirements.txt` entries.
       **with no cookie** returns a **302 whose `Location` is `/login`** — not the placeholder string
       and not a 500.
 - [ ] Following that redirect, `/login` returns 200 and renders the sign-in form normally.
+- [ ] Signing in as `demo@spendly.com` / `demo123` returns a **302 whose `Location` is `/profile`**
+      — not `/`. Following it lands on the profile page (200), with the navbar showing `My profile`
+      and `Sign out`.
+- [ ] A freshly **registered** account still 302s to `/login`, and signing in from there 302s to
+      `/profile`, so the Step 2 → Step 3 → Step 4 chain holds end to end.
+- [ ] The already-signed-in guard is **unchanged**: while signed in, `GET /login` and `GET /register`
+      still return **302 to `/`**, not to `/profile`, and `/logout` still returns 302 to `/`.
 - [ ] Signing in as `demo@spendly.com` / `demo123` then requesting `GET /profile` returns **200**,
       and the page shows the text **`Demo User`** and **`demo@spendly.com`**.
 - [ ] The page renders exactly **one `<h1>`**, and it is the greeting — the monogram avatar is
