@@ -115,7 +115,9 @@ def login():
 
         session["user_id"] = row["id"]
 
-        return redirect(url_for("landing"))
+        # Land on the profile rather than the marketing page — the first thing a
+        # freshly signed-in user should see is the page that proves they are in.
+        return redirect(url_for("profile"))
 
     return render_template("login.html")
 
