@@ -633,6 +633,17 @@ body.video-modal-open { overflow: hidden; }
     margin: 0 auto;
 }
 
+/* Success counterpart to .auth-error: same shape, success tokens. */
+.profile-notice {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    margin-bottom: 1.25rem;
+}
+
 .profile-header {
     display: flex;
     align-items: center;
@@ -677,6 +688,9 @@ body.video-modal-open { overflow: hidden; }
 }
 
 .profile-summary { margin-bottom: 1.5rem; }
+
+/* The card list can now hold more than one card; keep the same rhythm. */
+.profile-card + .profile-card { margin-top: 1.5rem; }
 
 .profile-stats {
     display: grid;
@@ -753,6 +767,78 @@ body.video-modal-open { overflow: hidden; }
 }
 
 .profile-actions { margin-top: 1.5rem; }
+
+/* A narrow viewport scrolls the table sideways rather than widening the card
+   and dragging the whole page with it. */
+.profile-table-wrap { overflow-x: auto; }
+
+.profile-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.profile-table th {
+    text-align: left;
+    padding: 0 0 0.75rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.profile-table td {
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--ink);
+    vertical-align: middle;
+}
+
+/* The last row's rule would double up with the card's own edge. */
+.profile-table tr:last-child td {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.profile-table-date {
+    white-space: nowrap;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-table-desc {
+    color: var(--ink-soft);
+    /* A long description wraps rather than forcing the table wider. */
+    overflow-wrap: anywhere;
+}
+
+.profile-table-amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+}
+
+.profile-tag {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Inside a card the empty note sits under a title, not under the stat grid,
+   so it must not draw that rule or carry that gap. */
+.profile-card .profile-empty {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
 
 /* ------------------------------------------------------------------ */
 /* Footer                                                              */

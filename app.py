@@ -1,4 +1,5 @@
 import datetime
+import functools
 import os
 import sqlite3
 
@@ -21,6 +22,16 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 with app.app_context():
     init_db()
     seed_db()
+
+
+def login_required(view):
+    """Send signed-out visitors to the login page. Wraps `view` unchanged."""
+    @functools.wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("user_id"):
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
 
 
 # ------------------------------------------------------------------ #
@@ -142,25 +153,38 @@ def privacy():
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
 
-@app.route("/profile")
-def profile():
-    # Same inline session check register() and login() already use. No decorator:
-    # a login_required helper is worth it once Steps 7-9 add more protected routes.
-    if not session.get("user_id"):
-        return redirect(url_for("login"))
+# Success banners, keyed by the `notice` query parameter. An allow-list rather
+# than the raw parameter: echoing that back would be a reflected-XSS hole.
+NOTICES = {
+    "profile": "Your profile has been updated.",
+    "password": "Your password has been changed.",
+}
 
+# How many rows the profile page's "Recent transactions" table shows.
+RECENT_TRANSACTIONS_LIMIT = 5
+
+
+def _format_expense_date(value):
+    """`YYYY-MM-DD` as `23 Nov 2026`. A malformed value renders as-is."""
+    try:
+        return datetime.date.fromisoformat(value).strftime("%d %b %Y")
+    except (TypeError, ValueError):
+        return value
+
+
+def _profile_context(user_id):
+    """Template context for the profile page, or None if the user row is gone."""
     con = get_db()
     try:
         user = con.execute(
             "SELECT id, name, email, created_at FROM users WHERE id = ?",
-            (session["user_id"],),
+            (user_id,),
         ).fetchone()
 
         # The row is gone (database reset) while the cookie was still live. Treat it
         # as signed out rather than rendering a page full of None values.
         if user is None:
-            session.clear()
-            return redirect(url_for("login"))
+            return None
 
         totals = con.execute(
             "SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total "
@@ -175,6 +199,14 @@ def profile():
             "FROM expenses WHERE user_id = ? AND date >= ? AND date <= ?",
             (user["id"], today.replace(day=1).isoformat(), today.isoformat()),
         ).fetchone()
+
+        # `id DESC` breaks ties between same-day rows, so the order is stable
+        # rather than whatever SQLite happens to return.
+        recent = con.execute(
+            "SELECT date, description, category, amount FROM expenses "
+            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
+            (user["id"], RECENT_TRANSACTIONS_LIMIT),
+        ).fetchall()
     finally:
         con.close()
 
@@ -186,15 +218,154 @@ def profile():
         # A hand-edited or legacy row must not break the page.
         member_since = user["created_at"]
 
-    return render_template(
-        "profile.html",
-        user=user,
-        member_since=member_since,
-        total_count=totals["count"],
-        total_amount=f"{totals['total']:,.2f}",
-        month_amount=f"{month['total']:,.2f}",
-        has_expenses=totals["count"] > 0,
-    )
+    return {
+        "user": user,
+        "member_since": member_since,
+        "total_count": totals["count"],
+        "total_amount": f"{totals['total']:,.2f}",
+        "month_amount": f"{month['total']:,.2f}",
+        "has_expenses": totals["count"] > 0,
+        "notice": None,
+        "error": None,
+        "error_form": None,
+        "form_name": user["name"],
+        "form_email": user["email"],
+        # Display-ready, per the same rule as the money above: Jinja's `format`
+        # filter is printf-style and cannot add a thousands separator.
+        "recent_transactions": [
+            {
+                "date": _format_expense_date(row["date"]),
+                "description": row["description"] or "—",
+                "category": row["category"],
+                "amount": f"{row['amount']:,.2f}",
+            }
+            for row in recent
+        ],
+    }
+
+
+@app.route("/profile")
+@login_required
+def profile():
+    context = _profile_context(session["user_id"])
+    if context is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    context["notice"] = NOTICES.get(request.args.get("notice", ""))
+
+    return render_template("profile.html", **context)
+
+
+@app.route("/profile/edit", methods=["POST"])
+@login_required
+def edit_profile():
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+
+    # The same checks, word for word, as register() — hitting one of these rules
+    # in two places should read as the same sentence.
+    local, _, domain = email.partition("@")
+    email_ok = bool(local) and bool(domain) and "." in domain
+
+    error = None
+    if not name:
+        error = "Please enter your full name."
+    elif len(name) > 80:
+        error = "Full name must be 80 characters or fewer."
+    elif not email_ok:
+        error = "Please enter a valid email address."
+    elif len(email) > 254:
+        error = "Email address must be 254 characters or fewer."
+
+    context = _profile_context(session["user_id"])
+    if context is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    if error:
+        # Hand the submitted values back so a rejected edit costs no retyping.
+        context["error"] = error
+        context["error_form"] = "profile"
+        context["form_name"] = name
+        context["form_email"] = email
+        return render_template("profile.html", **context)
+
+    con = get_db()
+    try:
+        con.execute(
+            "UPDATE users SET name = ?, email = ? WHERE id = ?",
+            (name, email, session["user_id"]),
+        )
+        con.commit()
+    except sqlite3.IntegrityError:
+        # The UNIQUE constraint on users.email is the real authority on
+        # duplicates — a SELECT-then-UPDATE check would race, this cannot.
+        context["error"] = "An account with that email already exists."
+        context["error_form"] = "profile"
+        context["form_name"] = name
+        context["form_email"] = email
+        return render_template("profile.html", **context)
+    finally:
+        con.close()
+
+    return redirect(url_for("profile", notice="profile"))
+
+
+@app.route("/profile/password", methods=["POST"])
+@login_required
+def change_password():
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    context = _profile_context(session["user_id"])
+    if context is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    # The one place selecting password_hash is correct: this route has to verify
+    # the current password against the row read in this request. The hash stays a
+    # local — it is never passed to render_template.
+    con = get_db()
+    try:
+        row = con.execute(
+            "SELECT password_hash FROM users WHERE id = ?",
+            (session["user_id"],),
+        ).fetchone()
+    finally:
+        con.close()
+
+    # Order is load-bearing: proving the current password comes first, so a wrong
+    # current password is reported even when the confirmation also mismatches.
+    if not check_password_hash(row["password_hash"], current_password):
+        error = "Your current password is incorrect."
+    elif len(new_password) < 8:
+        error = "Password must be at least 8 characters."
+    elif new_password != confirm_password:
+        error = "Passwords do not match."
+    else:
+        error = None
+
+    if error:
+        # No password value is carried back — a failed attempt comes back empty.
+        context["error"] = error
+        context["error_form"] = "password"
+        return render_template("profile.html", **context)
+
+    con = get_db()
+    try:
+        con.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (generate_password_hash(new_password), session["user_id"]),
+        )
+        con.commit()
+    finally:
+        con.close()
+
+    # The session is deliberately left alone: the user just proved the current
+    # password, so bouncing them to /login would be friction with no payoff.
+    return redirect(url_for("profile", notice="password"))
 
 
 @app.route("/expenses/add")
