@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_db_delete.py\"",
+            "timeout": 10,
+            "statusMessage": "Checking for database deletion"
+          }
+        ]
+      }
+    ]
+  }
+}
